@@ -11,6 +11,7 @@ const sairBtn = document.getElementById('sairBtn');
 let origemCoords = null;
 let destinoCoords = null;
 
+// Função debounce para otimizar as requisições enquanto o usuário digita
 function debounce(func, wait) {
   let timeout;
   return function (...args) {
@@ -19,6 +20,7 @@ function debounce(func, wait) {
   };
 }
 
+// Função para buscar endereços usando a API Photon em inglês
 async function fetchAddresses(query, container) {
   if (!query) {
     container.style.display = 'none';
@@ -30,7 +32,8 @@ async function fetchAddresses(query, container) {
   container.innerHTML = 'Carregando...';
 
   try {
-    const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=5&lang=en`;  // Alterado para 'en'
+    // URL da API Photon para buscar endereços
+    const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=5&lang=en`;  // Usando 'en' para inglês
     const res = await fetch(url);
     const data = await res.json();
 
@@ -39,10 +42,12 @@ async function fetchAddresses(query, container) {
       data.features.forEach((feature) => {
         const item = document.createElement('div');
         item.textContent = feature.properties.name + ', ' + (feature.properties.city || feature.properties.state || '');
-        item.dataset.lat = feature.geometry.coordinates[1];  // Garantir que as coordenadas estão sendo atribuídas
-        item.dataset.lon = feature.geometry.coordinates[0];
-        container.appendChild(item);
+        item.dataset.lat = feature.geometry.coordinates[1]; // Latitude
+        item.dataset.lon = feature.geometry.coordinates[0]; // Longitude
+
+        container.appendChild(item); // Adiciona o item ao container
       });
+
       container.style.display = 'block';
     } else {
       container.style.display = 'none';
@@ -55,35 +60,41 @@ async function fetchAddresses(query, container) {
   }
 }
 
+// Evento de input para origem
 origemInput.addEventListener(
   'input',
   debounce(() => fetchAddresses(origemInput.value, origemAutocomplete), 300)
 );
 
+// Evento de input para destino
 destinoInput.addEventListener(
   'input',
   debounce(() => fetchAddresses(destinoInput.value, destinoAutocomplete), 300)
 );
 
+// Função para preencher o campo de input ao selecionar um endereço do autocomplete
 function selectAddress(input, container, latLon) {
-  input.value = latLon.textContent;
-  input.dataset.lat = latLon.dataset.lat;
-  input.dataset.lon = latLon.dataset.lon;
-  container.style.display = 'none';
+  input.value = latLon.textContent; // Preenche o campo com o nome do endereço
+  input.dataset.lat = latLon.dataset.lat; // Atribui a latitude
+  input.dataset.lon = latLon.dataset.lon; // Atribui a longitude
+  container.style.display = 'none'; // Fecha o container do autocomplete
 }
 
+// Eventos de clique para selecionar o endereço de origem
 origemAutocomplete.addEventListener('click', (e) => {
   if (e.target && e.target.nodeName === 'DIV') {
     selectAddress(origemInput, origemAutocomplete, e.target);
   }
 });
 
+// Eventos de clique para selecionar o endereço de destino
 destinoAutocomplete.addEventListener('click', (e) => {
   if (e.target && e.target.nodeName === 'DIV') {
     selectAddress(destinoInput, destinoAutocomplete, e.target);
   }
 });
 
+// Inicializa o mapa com Leaflet
 let map = L.map('map').setView([-24.955, -53.455], 13);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
   attribution: '© OpenStreetMap contributors',
@@ -91,8 +102,9 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
 
 let routeLayer = null;
 
+// Função para calcular a distância entre duas coordenadas
 function calculaDistancia(lat1, lon1, lat2, lon2) {
-  const R = 6371; // km
+  const R = 6371; // Raio da Terra em km
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
   const dLon = ((lon2 - lon1) * Math.PI) / 180;
   const a =
@@ -102,36 +114,37 @@ function calculaDistancia(lat1, lon1, lat2, lon2) {
       Math.sin(dLon / 2) *
       Math.sin(dLon / 2);
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c; // km
+  return R * c; // Retorna a distância em km
 }
 
+// Função para calcular o preço do frete
 function calculaPreco(distancia, peso, veiculo) {
-  // Exemplo simples: preço base + kg + tipo veículo
-  let precoBase = 50;
-  let precoPeso = peso * 2;
-  let precoDistancia = distancia * 3;
+  let precoBase = 50; // Preço base
+  let precoPeso = peso * 2; // Preço com base no peso
+  let precoDistancia = distancia * 3; // Preço com base na distância
   let fatorVeiculo = 1;
 
   if (veiculo === 'caminhao') fatorVeiculo = 1.5;
   else if (veiculo === 'caminhonete') fatorVeiculo = 1.2;
 
-  return precoBase + precoPeso + precoDistancia * fatorVeiculo;
+  return precoBase + precoPeso + precoDistancia * fatorVeiculo; // Retorna o preço estimado
 }
 
+// Função para desenhar a rota no mapa
 function desenhaRota(lat1, lon1, lat2, lon2) {
   if (routeLayer) {
-    map.removeLayer(routeLayer); // Remove a rota anterior, se houver
+    map.removeLayer(routeLayer); // Remove a rota anterior
   }
 
-  // Usando o Leaflet Routing Machine para criar a rota
+  // Usando o Leaflet Routing Machine para desenhar a rota
   routeLayer = L.Routing.control({
     waypoints: [
       L.latLng(lat1, lon1),  // Coordenadas da origem
       L.latLng(lat2, lon2)    // Coordenadas do destino
     ],
-    routeWhileDragging: true,  // Permite arrastar a rota enquanto o usuário move o ponto
+    routeWhileDragging: true,  // Permite arrastar a rota enquanto o usuário move os pontos
     lineOptions: {
-      styles: [{ color: 'red', weight: 4, opacity: 0.7 }]  // Personaliza a linha da rota
+      styles: [{ color: 'red', weight: 4, opacity: 0.7 }]  // Estilo da linha da rota
     }
   }).addTo(map);
 
@@ -139,24 +152,27 @@ function desenhaRota(lat1, lon1, lat2, lon2) {
   L.marker([lat1, lon1]).addTo(map).bindPopup('Origem').openPopup();
   L.marker([lat2, lon2]).addTo(map).bindPopup('Destino').openPopup();
 
-  // Ajusta o mapa para exibir a rota
+  // Ajusta o mapa para exibir a rota corretamente
   map.fitBounds(routeLayer.getBounds(), { padding: [50, 50] });
 }
 
+// Evento do botão "Pedir Frete" para calcular preço e desenhar a rota
 pedirFreteBtn.addEventListener('click', () => {
-  // Verifica se os dados estão preenchidos e selecionados
+  // Verifica se todos os campos estão preenchidos
   if (
     !origemInput.dataset.lat ||
     !origemInput.dataset.lon ||
     !destinoInput.dataset.lat ||
     !destinoInput.dataset.lon ||
     !pesoInput.value ||
-    pesoInput.value <= 0
+    pesoInput.value <= 0 ||
+    isNaN(pesoInput.value)
   ) {
-    alert('Selecione origem e destino da lista e preencha peso válido.');
+    precoDiv.innerHTML = '<div style="color: red;">Por favor, preencha todos os campos corretamente.</div>';
     return;
   }
 
+  // Pega as coordenadas de origem e destino
   const lat1 = parseFloat(origemInput.dataset.lat);
   const lon1 = parseFloat(origemInput.dataset.lon);
   const lat2 = parseFloat(destinoInput.dataset.lat);
@@ -165,21 +181,22 @@ pedirFreteBtn.addEventListener('click', () => {
   origemCoords = [lat1, lon1];
   destinoCoords = [lat2, lon2];
 
-  // Calcula distância
+  // Calcula a distância
   const distancia = calculaDistancia(lat1, lon1, lat2, lon2);
 
-  // Calcula preço
+  // Calcula o preço com base na distância e peso
   const peso = parseFloat(pesoInput.value);
   const veiculo = veiculoSelect.value;
   const preco = calculaPreco(distancia, peso, veiculo);
 
+  // Exibe o preço estimado
   precoDiv.textContent = `💰 Preço estimado: R$ ${preco.toFixed(2)}`;
 
-  // Desenha rota no mapa
+  // Desenha a rota no mapa
   desenhaRota(lat1, lon1, lat2, lon2);
 });
 
-// Botão sair (pode adicionar funcionalidade conforme necessidade)
+// Evento do botão "Sair" para recarregar a página
 sairBtn.addEventListener('click', () => {
   window.location.reload();
 });
