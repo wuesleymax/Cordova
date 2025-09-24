@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <title>FretesExpress</title>
+  <link rel="stylesheet" href="css/index.css">
+</head>
+<body>
+  <!-- Página de Login -->
+  <div id="login-page" class="page">
+    <h1 class="logo">FretesExpress</h1>
+    <div class="tabs">
+      <button class="tab active">usuário</button>
+      <button class="tab">motorista</button>
+    </div>
+    <p class="subtitle">painel de bordo</p>
+    <form id="login-form" class="form">
+      <input type="email" id="login-email" placeholder="e-mail" required>
+      <input type="password" id="login-senha" placeholder="senha" required>
+      <button type="submit" class="btn">acessar</button>
+    </form>
+    <a href="#" id="link-cadastro" class="link">cadastre-se</a>
+    <p class="footer">torne-se um freteiro!</p>
+  </div>
+
+  <!-- Página de Cadastro -->
+  <div id="cadastro-page" class="page hidden">
+    <h1 class="logo">FretesExpress</h1>
+    <p class="subtitle">Criar Conta</p>
+    <form id="cadastro-form" class="form">
+      <input type="email" id="cadastro-email" placeholder="e-mail" required>
+      <input type="password" id="cadastro-senha" placeholder="senha" required>
+      <button type="submit" class="btn">cadastrar</button>
+    </form>
+    <a href="#" id="link-login" class="link">voltar</a>
+  </div>
+
+  <script src="js/index.js"></script>
+</body>
+</html>
